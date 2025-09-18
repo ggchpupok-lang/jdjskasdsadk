@@ -1,0 +1,3387 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Yes KRP Trading - Тапалка</title>
+    <script src="https://telegram.org/js/telegram-web-app.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg-primary: #0a0a1a;
+            --bg-secondary: #13132b;
+            --bg-tertiary: #1d1d42;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0c0;
+            --accent: #6c42f5;
+            --accent-light: #8c6cff;
+            --positive: #00d395;
+            --negative: #ff4d7c;
+            --coin: #ffd700;
+            --apple: #ff6b6b;
+            --bear: #ffa500;
+            --border: #2a2a5a;
+            --gradient-start: #6c42f5;
+            --gradient-end: #8c6cff;
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Montserrat', -apple-system, BlinkMacSystemFont, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-primary);
+            padding: 16px;
+            max-width: 100%;
+            overflow-x: hidden;
+            padding-bottom: 80px;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(108, 66, 245, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 85% 30%, rgba(140, 108, 255, 0.1) 0%, transparent 20%);
+        }
+
+        .container {
+            max-width: 100%;
+            margin: 0 auto;
+        }
+
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .logo {
+            font-size: 20px;
+            font-weight: bold;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .currency-display {
+            display: flex;
+            justify-content: space-between;
+            margin-bottom: 20px;
+            gap: 10px;
+        }
+
+        .currency-item {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 12px;
+            flex: 1;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .currency-item:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 6px 16px rgba(0, 0, 0, 0.3);
+        }
+
+        .currency-icon {
+            font-size: 24px;
+            margin-bottom: 5px;
+        }
+
+        .coin { color: var(--coin); }
+        .apple { color: var(--apple); }
+        .bear { color: var(--bear); }
+
+        .currency-amount {
+            font-size: 18px;
+            font-weight: bold;
+        }
+
+        .tap-area {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 24px;
+            padding: 40px 20px;
+            text-align: center;
+            margin-bottom: 20px;
+            position: relative;
+            overflow: hidden;
+            min-height: 250px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            touch-action: manipulation;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+        }
+
+        .tap-area::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 4px 4px 0 0;
+        }
+
+        .exchange-building {
+            font-size: 100px;
+            cursor: pointer;
+            transition: transform 0.1s;
+            user-select: none;
+            padding: 20px;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+        }
+
+        .exchange-building:active {
+            transform: scale(0.95);
+        }
+
+        .tap-text {
+            position: absolute;
+            font-weight: bold;
+            pointer-events: none;
+            animation: floatUp 1s forwards;
+            opacity: 0;
+            font-size: 18px;
+            z-index: 10;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
+        }
+
+        .coin-text { color: var(--coin); }
+        .apple-text { color: var(--apple); }
+        .bear-text { color: var(--bear); }
+
+        @keyframes floatUp {
+            0% {
+                transform: translateY(0) scale(1);
+                opacity: 1;
+            }
+            100% {
+                transform: translateY(-80px) scale(0.5);
+                opacity: 0;
+            }
+        }
+
+        .tabs {
+            display: flex;
+            margin-bottom: 15px;
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+            background-color: var(--bg-secondary);
+            border-radius: 16px;
+            padding: 6px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .tab {
+            padding: 10px 14px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: all 0.2s;
+            border-radius: 12px;
+            white-space: nowrap;
+            font-size: 14px;
+            margin: 0 2px;
+            flex: 1;
+            text-align: center;
+        }
+
+        .tab.active {
+            opacity: 1;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            font-weight: bold;
+            box-shadow: 0 4px 8px rgba(108, 66, 245, 0.3);
+        }
+
+        .upgrades-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .upgrade-card {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            transition: transform 0.2s, box-shadow 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+            cursor: pointer;
+        }
+
+        .upgrade-card:active {
+            transform: scale(0.98);
+        }
+
+        .upgrade-card.unavailable {
+            opacity: 0.6;
+            filter: grayscale(0.8);
+        }
+
+        .upgrade-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .upgrade-icon {
+            font-size: 24px;
+            margin-right: 10px;
+        }
+
+        .upgrade-title {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .upgrade-owned {
+            background: rgba(108, 66, 245, 0.2);
+            color: var(--accent-light);
+            padding: 4px 8px;
+            border-radius: 10px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .upgrade-description {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            line-height: 1.4;
+        }
+
+        .upgrade-cost {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        .cost-item {
+            display: flex;
+            align-items: center;
+            padding: 4px 8px;
+            background: rgba(0, 0, 0, 0.3);
+            border-radius: 8px;
+            font-size: 12px;
+        }
+
+        .cost-amount {
+            margin-left: 5px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+
+        .tasks-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .task-card {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            position: relative;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .task-progress {
+            height: 6px;
+            background-color: var(--bg-tertiary);
+            border-radius: 6px;
+            margin: 10px 0;
+            overflow: hidden;
+        }
+
+        .task-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 6px;
+            transition: width 0.5s ease-out;
+            box-shadow: 0 0 10px rgba(108, 66, 245, 0.5);
+        }
+
+        .task-reward {
+            display: flex;
+            align-items: center;
+            margin-top: 10px;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .task-claim-btn {
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 10px 16px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 10px;
+            transition: all 0.2s;
+            width: 100%;
+            box-shadow: 0 4px 8px rgba(108, 66, 245, 0.3);
+        }
+
+        .task-claim-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(108, 66, 245, 0.3);
+        }
+
+        .task-claim-btn:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+            background: var(--bg-tertiary);
+            box-shadow: none;
+        }
+
+        .section-title {
+            font-size: 18px;
+            margin: 20px 0 15px;
+            color: var(--text-primary);
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+        }
+
+        .section-title::before {
+            content: '';
+            display: inline-block;
+            width: 4px;
+            height: 20px;
+            background: linear-gradient(180deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 4px;
+            margin-right: 10px;
+        }
+
+        .back-button {
+            display: flex;
+            align-items: center;
+            margin-bottom: 15px;
+            color: var(--accent);
+            cursor: pointer;
+            font-weight: 500;
+        }
+
+        .back-button svg {
+            margin-right: 8px;
+        }
+
+        .loader {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 200px;
+        }
+
+        .loader-spinner {
+            width: 40px;
+            height: 40px;
+            border: 4px solid var(--bg-tertiary);
+            border-top: 4px solid var(--accent);
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .hidden {
+            display: none;
+        }
+
+        /* Нижняя навигация */
+        .bottom-nav {
+            position: fixed;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: var(--bg-secondary);
+            display: flex;
+            justify-content: space-around;
+            padding: 12px;
+            border-top: 1px solid var(--border);
+            z-index: 1000;
+            backdrop-filter: blur(10px);
+            box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.2);
+        }
+
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 5px 10px;
+            cursor: pointer;
+            opacity: 0.7;
+            transition: opacity 0.2s;
+            min-width: 60px;
+            border-radius: 12px;
+        }
+
+        .nav-item.active {
+            opacity: 1;
+            background: rgba(108, 66, 245, 0.2);
+        }
+
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 4px;
+        }
+
+        .nav-label {
+            font-size: 12px;
+            text-align: center;
+        }
+
+        /* Стили для игры с мишкой */
+        .bear-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-bottom: 20px;
+        }
+
+        .bear-display {
+            font-size: 100px;
+            margin-bottom: 15px;
+            transition: transform 0.3s;
+            filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.4));
+        }
+
+        .bear-info {
+            text-align: center;
+            margin-bottom: 15px;
+        }
+
+        .bear-name {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 5px;
+            cursor: pointer;
+            padding: 5px 10px;
+            border-radius: 8px;
+            background: rgba(108, 66, 245, 0.1);
+            transition: background 0.2s;
+        }
+
+        .bear-name:active {
+            background: rgba(108, 66, 245, 0.2);
+        }
+
+        .bear-age {
+            color: var(--text-secondary);
+        }
+
+        .bear-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 10px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .stat-item {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 12px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .stat-value {
+            font-size: 18px;
+            font-weight: bold;
+            margin-top: 5px;
+        }
+
+        .bear-shop {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+            width: 100%;
+        }
+
+        .shop-item {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .shop-item:active {
+            transform: scale(0.98);
+        }
+
+        .shop-item-icon {
+            font-size: 24px;
+            margin-bottom: 8px;
+        }
+
+        .shop-item-cost {
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            margin-top: 8px;
+            flex-wrap: wrap;
+            gap: 5px;
+        }
+
+        /* Анимации для мишки */
+        @keyframes bearHappy {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.1); }
+        }
+
+        .bear-happy {
+            animation: bearHappy 1s ease-in-out;
+        }
+
+        @keyframes bearEat {
+            0%, 100% { transform: translateY(0); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .bear-eating {
+            animation: bearEat 0.5s ease-in-out;
+        }
+
+        @keyframes bearSad {
+            0%, 100% { transform: rotate(0deg); }
+            25% { transform: rotate(-5deg); }
+            75% { transform: rotate(5deg); }
+        }
+
+        .bear-sad {
+            animation: bearSad 0.5s ease-in-out infinite;
+        }
+
+        /* Стили для вкладки Друзья */
+        .friends-container {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+        }
+
+        .referral-section {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .referral-title {
+            font-size: 18px;
+            font-weight: bold;
+            margin-bottom: 12px;
+        }
+
+        .referral-description {
+            color: var(--text-secondary);
+            margin-bottom: 16px;
+            line-height: 1.5;
+        }
+
+        .referral-link-container {
+            display: flex;
+            margin-bottom: 16px;
+        }
+
+        .referral-link {
+            flex: 1;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px 0 0 12px;
+            padding: 12px;
+            font-size: 14px;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .copy-btn {
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            border: none;
+            border-radius: 0 12px 12px 0;
+            padding: 0 16px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+        }
+
+        .copy-btn:active {
+            opacity: 0.8;
+        }
+
+        .referral-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+        }
+
+        .stat-card {
+            background: var(--bg-tertiary);
+            border-radius: 12px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .stat-value-large {
+            font-size: 24px;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .friends-list {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .friend-card {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .friend-avatar {
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            background: var(--bg-tertiary);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            margin-right: 12px;
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.2);
+        }
+
+        .friend-info {
+            flex: 1;
+        }
+
+        .friend-name {
+            font-weight: bold;
+            margin-bottom: 4px;
+        }
+
+        .friend-status {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        .friend-progress {
+            height: 6px;
+            background-color: var(--bg-tertiary);
+            border-radius: 3px;
+            margin-top: 8px;
+            overflow: hidden;
+        }
+
+        .friend-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            border-radius: 3px;
+        }
+
+        /* Стили для акций */
+        .stocks-grid {
+            display: grid;
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .stock-card {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            cursor: pointer;
+            transition: transform 0.2s;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .stock-card:active {
+            transform: scale(0.98);
+        }
+
+        .stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            position: relative;
+        }
+
+        .stock-name {
+            font-weight: bold;
+            font-size: 16px;
+        }
+
+        .stock-price {
+            font-weight: bold;
+        }
+
+        .stock-change {
+            display: flex;
+            align-items: center;
+            font-size: 14px;
+        }
+
+        .positive-change {
+            color: var(--positive);
+        }
+
+        .negative-change {
+            color: var(--negative);
+        }
+
+        .stock-chart {
+            height: 50px;
+            margin-top: 10px;
+        }
+
+        .portfolio-stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 12px;
+            margin-bottom: 20px;
+        }
+
+        .portfolio-item {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            text-align: center;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .portfolio-value {
+            font-size: 20px;
+            font-weight: bold;
+            margin: 8px 0;
+        }
+
+        .portfolio-label {
+            color: var(--text-secondary);
+            font-size: 14px;
+        }
+
+        .user-stocks-list {
+            display: grid;
+            gap: 12px;
+        }
+
+        .user-stock-card {
+            background: linear-gradient(145deg, var(--bg-secondary), var(--bg-tertiary));
+            border-radius: 16px;
+            padding: 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+            border: 1px solid var(--border);
+        }
+
+        .user-stock-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+        }
+
+        .user-stock-info {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+        }
+
+        .user-stock-quantity, .user-stock-value {
+            font-size: 14px;
+            color: var(--text-secondary);
+        }
+
+        /* Модальное окно */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            z-index: 2000;
+            backdrop-filter: blur(5px);
+        }
+
+        .modal {
+            background: var(--bg-secondary);
+            border-radius: 20px;
+            padding: 24px;
+            max-width: 90%;
+            width: 400px;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.4);
+            border: 1px solid var(--border);
+            position: relative;
+        }
+
+        .modal-close {
+            position: absolute;
+            top: 15px;
+            right: 15px;
+            background: none;
+            border: none;
+            font-size: 24px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: color 0.2s;
+            width: 30px;
+            height: 30px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+        }
+
+        .modal-close:hover {
+            color: var(--text-primary);
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .modal-title {
+            font-size: 20px;
+            font-weight: bold;
+            margin-bottom: 16px;
+            text-align: center;
+            padding-right: 20px;
+        }
+
+        .modal-input {
+            width: 100%;
+            padding: 12px 16px;
+            background: var(--bg-tertiary);
+            border: 1px solid var(--border);
+            border-radius: 12px;
+            color: var(--text-primary);
+            font-size: 16px;
+            margin-bottom: 16px;
+        }
+
+        .modal-buttons {
+            display: flex;
+            gap: 12px;
+        }
+
+        .modal-btn {
+            flex: 1;
+            padding: 12px;
+            border-radius: 12px;
+            border: none;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .modal-btn-primary {
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+        }
+
+        .modal-btn-secondary {
+            background: var(--bg-tertiary);
+            color: var(--text-primary);
+        }
+
+        .modal-btn:active {
+            transform: scale(0.98);
+        }
+
+        /* Уведомления */
+        .notification {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--bg-secondary);
+            border-radius: 12px;
+            padding: 12px 16px;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.3);
+            border: 1px solid var(--border);
+            z-index: 3000;
+            display: flex;
+            align-items: center;
+            animation: slideIn 0.3s forwards, fadeOut 0.3s forwards 2.7s;
+        }
+
+        .notification-icon {
+            margin-right: 10px;
+            font-size: 20px;
+        }
+
+        @keyframes slideIn {
+            from {
+                top: -100px;
+                opacity: 0;
+            }
+            to {
+                top: 20px;
+                opacity: 1;
+            }
+        }
+
+        @keyframes fadeOut {
+            from {
+                opacity: 1;
+            }
+            to {
+                opacity: 0;
+            }
+        }
+
+        /* Адаптация для мобильных устройств */
+        @media (max-width: 480px) {
+            .currency-display {
+                flex-direction: column;
+            }
+            
+            .upgrades-grid {
+                grid-template-columns: 1fr;
+            }
+            
+            .bear-shop {
+                grid-template-columns: 1fr;
+            }
+            
+            .referral-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .portfolio-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .bear-stats {
+                grid-template-columns: 1fr;
+            }
+            
+            .tabs {
+                flex-wrap: nowrap;
+                overflow-x: auto;
+            }
+            
+            .tab {
+                padding: 8px 10px;
+                font-size: 12px;
+                min-width: max-content;
+            }
+            
+            .tap-area {
+                min-height: 200px;
+                padding: 30px 15px;
+            }
+            
+            .exchange-building {
+                font-size: 80px;
+                padding: 15px;
+            }
+
+            .modal {
+                width: 90%;
+                padding: 20px;
+            }
+        }
+
+        /* Улучшение для тач-устройств */
+        @media (hover: none) and (pointer: coarse) {
+            .upgrade-card, .shop-item, .task-claim-btn, .stock-card {
+                min-height: 44px;
+            }
+            
+            .tab {
+                padding: 10px 12px;
+            }
+        }
+
+        /* Стили для заставки */
+        .onboarding {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: var(--bg-primary);
+            z-index: 2000;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+            transition: transform 0.5s ease-in-out;
+            background-image: 
+                radial-gradient(circle at 15% 50%, rgba(108, 66, 245, 0.1) 0%, transparent 20%),
+                radial-gradient(circle at 85% 30%, rgba(140, 108, 255, 0.1) 0%, transparent 20%);
+        }
+
+        .onboarding.hidden {
+            transform: translateY(-100%);
+        }
+
+        .onboarding-slide {
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            max-width: 100%;
+        }
+
+        .onboarding-slide.active {
+            display: flex;
+            animation: fadeIn 0.5s;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+
+        .onboarding-icon {
+            font-size: 80px;
+            margin-bottom: 30px;
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+
+        .onboarding-title {
+            font-size: 24px;
+            font-weight: bold;
+            margin-bottom: 20px;
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .onboarding-text {
+            font-size: 16px;
+            line-height: 1.6;
+            margin-bottom: 30px;
+            color: var(--text-primary);
+        }
+
+        .onboarding-nav {
+            display: flex;
+            justify-content: space-between;
+            width: 100%;
+            margin-top: 20px;
+        }
+
+        .onboarding-dots {
+            display: flex;
+            justify-content: center;
+            margin: 20px 0;
+        }
+
+        .dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background-color: var(--bg-secondary);
+            margin: 0 5px;
+            transition: background-color 0.3s;
+            border: 1px solid var(--border);
+        }
+
+        .dot.active {
+            background-color: var(--accent);
+        }
+
+        .onboarding-btn {
+            background: linear-gradient(90deg, var(--gradient-start), var(--gradient-end));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            padding: 12px 24px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.2s;
+            box-shadow: 0 4px 8px rgba(108, 66, 245, 0.3);
+        }
+
+        .onboarding-btn:active {
+            transform: scale(0.98);
+            box-shadow: 0 2px 4px rgba(108, 66, 245, 0.3);
+        }
+
+        /* Анимация пульсации для улучшений */
+        @keyframes pulse {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+            100% { transform: scale(1); }
+        }
+
+        .pulse {
+            animation: pulse 0.3s ease-in-out;
+        }
+
+        /* Анимация появления */
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .slide-up {
+            animation: slideUp 0.5s ease-out;
+        }
+
+        /* Прогресс бар оффлайн дохода */
+        .offline-progress {
+            height: 6px;
+            background-color: var(--bg-tertiary);
+            border-radius: 6px;
+            margin: 10px 0;
+            overflow: hidden;
+            position: relative;
+        }
+
+        .offline-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, var(--positive), #00b3ff);
+            border-radius: 6px;
+            transition: width 0.5s ease-out;
+        }
+
+        .offline-info {
+            display: flex;
+            justify-content: space-between;
+            font-size: 12px;
+            color: var(--text-secondary);
+            margin-bottom: 5px;
+        }
+    </style>
+</head>
+<body>
+    <!-- Заставка -->
+    <div id="onboarding" class="onboarding">
+        <div class="onboarding-slide active">
+            <div class="onboarding-icon">👋</div>
+            <div class="onboarding-title">Добро пожаловать в Yes KRP!</div>
+            <div class="onboarding-text">Привет! Добро пожаловать в Yes KRP! Сейчас я тебе расскажу подробный функционал бота.</div>
+        </div>
+        
+        <div class="onboarding-slide">
+            <div class="onboarding-icon">🎮</div>
+            <div class="onboarding-title">Игровой процесс</div>
+            <div class="onboarding-text">Кнопка "играть" приводит тебя в тапалку, где можно получать награды и крутые аирдропы.</div>
+        </div>
+        
+        <div class="onboarding-slide">
+            <div class="onboarding-icon">💰</div>
+            <div class="onboarding-title">Валюта</div>
+            <div class="onboarding-text">Монеты - это то, за что ты можешь покупать улучшения, участвовать в конкурсах и обменивать их. Яблоки - за них ты можешь кормить и растить мишку, яблоки ты получаешь за каждые 1.000 тапов, а также выполняя задания. Мишки - валюта за которую ты можешь получить реальные деньги при аирдропе. Заработать их сложно, но возможно.</div>
+        </div>
+        
+        <div class="onboarding-slide">
+            <div class="onboarding-icon">🧸</div>
+            <div class="onboarding-title">Мой мишка</div>
+            <div class="onboarding-text">Ну и самое последнее это вкладка Мой мишка. В ней ты можешь выращивать мишку с другом, кормить его и одевать. Ну что ж, на этом хватит, удачи тебе в игре!</div>
+        </div>
+        
+        <div class="onboarding-dots">
+            <div class="dot active"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+            <div class="dot"></div>
+        </div>
+        
+        <div class="onboarding-nav">
+            <button class="onboarding-btn" id="onboarding-prev" style="visibility: hidden;">Назад</button>
+            <button class="onboarding-btn" id="onboarding-next">Далее</button>
+        </div>
+    </div>
+
+    <!-- Модальное окно для имени мишки -->
+    <div id="bear-name-modal" class="modal-overlay hidden">
+        <div class="modal">
+            <button class="modal-close" id="modal-close">×</button>
+            <div class="modal-title">Как назовёшь своего мишку?</div>
+            <input type="text" class="modal-input" id="bear-name-input" placeholder="Введите имя" maxlength="20">
+            <div class="modal-buttons">
+                <button class="modal-btn modal-btn-secondary" id="bear-name-cancel">Отмена</button>
+                <button class="modal-btn modal-btn-primary" id="bear-name-save">Сохранить</button>
+            </div>
+        </div>
+    </div>
+
+    <div class="container">
+        <div class="header">
+            <div class="logo">Yes KRP Тапалка</div>
+            <div id="refresh-btn" style="cursor: pointer;">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
+                    <path d="M17.65 6.35C16.2 4.9 14.21 4 12 4C7.58 4 4.01 7.58 4.01 12C4.01 16.42 7.58 20 12 20C15.73 20 18.84 17.45 19.73 14H17.65C16.83 16.33 14.61 18 12 18C8.69 18 6 15.31 6 12C6 8.69 8.69 6 12 6C13.66 6 15.14 6.69 16.22 7.78L13 11H20V4L17.65 6.35Z" fill="white"/>
+                </svg>
+            </div>
+        </div>
+
+        <div class="currency-display">
+            <div class="currency-item">
+                <div class="currency-icon coin">🪙</div>
+                <div class="currency-amount" id="coins-count">0</div>
+            </div>
+            <div class="currency-item">
+                <div class="currency-icon apple">🍎</div>
+                <div class="currency-amount" id="apples-count">0</div>
+            </div>
+            <div class="currency-item">
+                <div class="currency-icon bear">🧸</div>
+                <div class="currency-amount" id="bears-count">0</div>
+            </div>
+        </div>
+
+        <div class="tabs">
+            <div class="tab active" data-tab="tap">Тапалка</div>
+            <div class="tab" data-tab="upgrades">Улучшения</div>
+            <div class="tab" data-tab="tasks">Задания</div>
+            <div class="tab" data-tab="stocks">Акции</div>
+            <div class="tab" data-tab="portfolio">Портфель</div>
+            <div class="tab" data-tab="bear">Мой мишка</div>
+            <div class="tab" data-tab="friends">Друзья</div>
+        </div>
+
+        <div id="tap-view">
+            <div class="tap-area">
+                <div class="exchange-building" id="exchange-building">🏦</div>
+            </div>
+            
+            <div class="section-title">Статистика</div>
+            <div class="currency-item">
+                <div>Всего тапов: <span id="total-taps">0</span></div>
+                <div>Тапов в секунду: <span id="taps-per-second">0</span></div>
+                <div>Уровень биржи: <span id="exchange-level">1</span></div>
+            </div>
+
+            <div class="section-title">Оффлайн доход</div>
+            <div class="currency-item">
+                <div class="offline-info">
+                    <span>Доход в час: <span id="offline-hourly">0</span></span>
+                    <span>Макс. время: <span id="offline-max-time">2</span> ч</span>
+                </div>
+                <div class="offline-progress">
+                    <div class="offline-progress-bar" id="offline-progress-bar" style="width: 0%"></div>
+                </div>
+                <div>Доступно: <span id="offline-available">0</span> монет</div>
+            </div>
+        </div>
+
+        <div id="upgrades-view" class="hidden">
+            <div class="section-title">Улучшения биржи</div>
+            <div class="upgrades-grid" id="upgrades-container">
+                <!-- Улучшения будут добавлены через JavaScript -->
+            </div>
+        </div>
+
+        <div id="tasks-view" class="hidden">
+            <div class="section-title">Ежедневные задания</div>
+            <div class="tasks-list" id="tasks-container">
+                <!-- Задания будут добавлены через JavaScript -->
+            </div>
+
+            <div class="section-title">Единоразовые квесты</div>
+            <div class="tasks-list" id="quests-container">
+                <!-- Квесты будут добавлены через JavaScript -->
+            </div>
+        </div>
+
+        <div id="stocks-view" class="hidden">
+            <div class="section-title">Доступные акции</div>
+            <div class="stocks-grid" id="stocks-container">
+                <div class="loader">
+                    <div class="loader-spinner"></div>
+                </div>
+            </div>
+        </div>
+
+        <div id="portfolio-view" class="hidden">
+            <div class="section-title">Ваш портфель</div>
+            <div id="portfolio-content">
+                <div class="portfolio-stats">
+                    <div class="portfolio-item">
+                        <div class="portfolio-label">Общая стоимость</div>
+                        <div class="portfolio-value" id="portfolio-total">0 ₽</div>
+                    </div>
+                    <div class="portfolio-item">
+                        <div class="portfolio-label">Доходность</div>
+                        <div class="portfolio-value" id="portfolio-change">+0%</div>
+                    </div>
+                </div>
+                
+                <div class="section-title">Ваши акции</div>
+                <div class="user-stocks-list" id="user-stocks-container">
+                    <div class="loader">
+                        <div class="loader-spinner"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="bear-view" class="hidden">
+            <div class="bear-container">
+                <div class="bear-display" id="bear-display">🧸</div>
+                <div class="bear-info">
+                    <div class="bear-name" id="bear-name">Мой мишка</div>
+                    <div class="bear-age" id="bear-age">Возраст: 0 лет</div>
+                </div>
+                
+                <div class="bear-stats">
+                    <div class="stat-item">
+                        <div>Сытость</div>
+                        <div class="stat-value" id="bear-hunger">100%</div>
+                    </div>
+                    <div class="stat-item">
+                        <div>Счастье</div>
+                        <div class="stat-value" id="bear-happiness">100%</div>
+                    </div>
+                    <div class="stat-item">
+                        <div>Здоровье</div>
+                        <div class="stat-value" id="bear-health">100%</div>
+                    </div>
+                    <div class="stat-item">
+                        <div>Энергия</div>
+                        <div class="stat-value" id="bear-energy">100%</div>
+                    </div>
+                </div>
+                
+                <div class="section-title">Магазин для мишки</div>
+                <div class="bear-shop" id="bear-shop">
+                    <!-- Товары будут добавлены через JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <div id="friends-view" class="hidden">
+            <div class="friends-container">
+                <div class="referral-section">
+                    <div class="referral-title">Приглашайте друзей</div>
+                    <div class="referral-description">
+                        Приглашайте друзей по своей реферальной ссылке. Когда они достигнут 10,000 монет, вы получите награду - мишку!
+                    </div>
+                    
+                    <div class="referral-link-container">
+                        <div class="referral-link" id="referral-link">Загрузка...</div>
+                        <button class="copy-btn" id="copy-btn">Копировать</button>
+                    </div>
+                    
+                    <div class="referral-stats">
+                        <div class="stat-card">
+                            <div class="stat-value-large" id="invited-count">0</div>
+                            <div class="stat-label">Приглашено друзей</div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-value-large" id="rewarded-count">0</div>
+                            <div class="stat-label">Получено наград</div>
+                        </div>
+                    </div>
+                </div>
+                
+                <div class="section-title">Ваши друзья</div>
+                <div class="friends-list" id="friends-list">
+                    <!-- Список друзей будет добавлен через JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <div id="stock-detail-view" class="hidden">
+            <!-- Контент детального просмотра акции -->
+        </div>
+    </div>
+
+    <!-- Нижняя навигация -->
+    <div class="bottom-nav">
+        <div class="nav-item active" data-view="tap">
+            <div class="nav-icon">🎮</div>
+            <div class="nav-label">Играть</div>
+        </div>
+        <div class="nav-item" data-view="stocks">
+            <div class="nav-icon">📈</div>
+            <div class="nav-label">Акции</div>
+        </div>
+        <div class="nav-item" data-view="portfolio">
+            <div class="nav-icon">💰</div>
+            <div class="nav-label">Кошелек</div>
+        </div>
+        <div class="nav-item" data-view="bear">
+            <div class="nav-icon">🧸</div>
+            <div class="nav-label">Мой мишка</div>
+        </div>
+        <div class="nav-item" data-view="friends">
+            <div class="nav-icon">👥</div>
+            <div class="nav-label">Друзья</div>
+        </div>
+    </div>
+
+    <script>
+        // Инициализация Telegram WebApp
+        let tg = window.Telegram.WebApp;
+        if (tg) {
+            tg.expand();
+            tg.enableClosingConfirmation();
+        }
+        
+        // Глобальные переменные для тапалки
+        let gameState = {
+            coins: 1000,
+            apples: 50,
+            bears: 5,
+            totalTaps: 0,
+            exchangeLevel: 1,
+            tapsPerSecond: 0,
+            upgrades: [],
+            tasks: [],
+            quests: [],
+            lastSave: Date.now(),
+            lastLogout: Date.now(),
+            // Данные для мишки
+            bear: {
+                name: "Мой мишка",
+                age: 0, // в годах
+                hunger: 100,
+                happiness: 100,
+                health: 100,
+                energy: 100,
+                appearance: "baby", // baby, toddler, child, teen, adult
+                lastUpdate: Date.now(),
+                lastFed: Date.now(),
+                lastHappy: Date.now(),
+                isAlive: true
+            },
+            // Данные для реферальной системы
+            referral: {
+                code: generateReferralCode(),
+                invitedFriends: [],
+                rewardedFriends: 0
+            },
+            // Данные для акций
+            stocks: [],
+            userStocks: [],
+            portfolioValue: 0,
+            portfolioChange: 0,
+            // Оффлайн доход
+            offlineIncome: 0,
+            offlineMaxTime: 2 * 60 * 60 * 1000, // 2 часа в мс
+            offlineMultiplier: 1,
+            // Флаг первого входа
+            firstTime: true,
+            // Время последнего сброса заданий
+            lastReset: new Date().setUTCHours(6,0,0,0) - (new Date().getUTCHours() < 6 ? 86400000 : 0)
+        };
+
+        // Генерация реферального кода
+        function generateReferralCode() {
+            return Math.random().toString(36).substring(2, 10).toUpperCase();
+        }
+
+        // Определяем улучшения
+        const upgradesData = [
+            {
+                id: 1,
+                name: "Улучшенный интерфейс",
+                description: "Увеличивает количество монет за тап на 1",
+                icon: "💻",
+                cost: { coins: 10, apples: 0, bears: 0 },
+                effect: { tapValue: 1 },
+                owned: 0
+            },
+            {
+                id: 2,
+                name: "Быстрые серверы",
+                description: "Увеличивает базовый доход на 0.5 монет в секунду",
+                icon: "🚀",
+                cost: { coins: 50, apples: 0, bears: 0 },
+                effect: { passiveIncome: 0.5 },
+                owned: 0
+            },
+            {
+                id: 3,
+                name: "Рекламная кампания",
+                description: "Увеличивает шанс получения яблок",
+                icon: "📢",
+                cost: { coins: 100, apples: 1, bears: 0 },
+                effect: { appleChance: 0.1 },
+                owned: 0
+            },
+            {
+                id: 4,
+                name: "Мобильное приложение",
+                description: "Увеличивает пассивный доход на 1 монету в секунду",
+                icon: "📱",
+                cost: { coins: 200, apples: 2, bears: 0 },
+                effect: { passiveIncome: 1 },
+                owned: 0
+            },
+            {
+                id: 5,
+                name: "Оффлайн-доход",
+                description: "Увеличивает оффлайн-доход на 10%",
+                icon: "💤",
+                cost: { coins: 300, apples: 3, bears: 0 },
+                effect: { offlineIncome: 0.1 },
+                owned: 0
+            },
+            {
+                id: 6,
+                name: "ИИ-трейдер",
+                description: "Увеличивает пассивный доход на 5 монет в секунду",
+                icon: "🤖",
+                cost: { coins: 1000, apples: 10, bears: 1 },
+                effect: { passiveIncome: 5 },
+                owned: 0
+            },
+            {
+                id: 7,
+                name: "Увеличение времени оффлайн-дохода",
+                description: "Увеличивает максимальное время оффлайн-дохода на 1 час",
+                icon: "⏰",
+                cost: { coins: 500, apples: 5, bears: 0 },
+                effect: { offlineTime: 3600000 }, // 1 час в мс
+                owned: 0
+            },
+            {
+                id: 8,
+                name: "Золотые пальцы",
+                description: "Увеличивает количество монет за тап на 2",
+                icon: "👆",
+                cost: { coins: 500, apples: 0, bears: 0 },
+                effect: { tapValue: 2 },
+                owned: 0
+            },
+            {
+                id: 9,
+                name: "Авто-кликер",
+                description: "Автоматически кликает 1 раз в секунду",
+                icon: "⚡",
+                cost: { coins: 1500, apples: 5, bears: 0 },
+                effect: { autoClicker: 1 },
+                owned: 0
+            },
+            {
+                id: 10,
+                name: "Улучшенный авто-кликер",
+                description: "Автоматически кликает 5 раз в секунду",
+                icon: "⚡⚡",
+                cost: { coins: 5000, apples: 20, bears: 2 },
+                effect: { autoClicker: 5 },
+                owned: 0
+            },
+            {
+                id: 11,
+                name: "Биржевой робот",
+                description: "Увеличивает доход от акций на 10%",
+                icon: "📊",
+                cost: { coins: 3000, apples: 15, bears: 1 },
+                effect: { stockIncome: 0.1 },
+                owned: 0
+            },
+            {
+                id: 12,
+                name: "Премиум подписка",
+                description: "Увеличивает весь доход на 20%",
+                icon: "⭐",
+                cost: { coins: 5000, apples: 25, bears: 5 },
+                effect: { globalMultiplier: 0.2 },
+                owned: 0
+            },
+            {
+                id: 13,
+                name: "Молниеносные серверы",
+                description: "Увеличивает пассивный доход на 10 монет в секунду",
+                icon: "🌩️",
+                cost: { coins: 10000, apples: 50, bears: 10 },
+                effect: { passiveIncome: 10 },
+                owned: 0
+            },
+            {
+                id: 14,
+                name: "Крипто-ферма",
+                description: "Увеличивает оффлайн-доход на 25%",
+                icon: "⛏️",
+                cost: { coins: 8000, apples: 40, bears: 8 },
+                effect: { offlineIncome: 0.25 },
+                owned: 0
+            },
+            {
+                id: 15,
+                name: "Максимальное время оффлайн-дохода",
+                description: "Увеличивает максимальное время оффлайн-дохода на 2 часа",
+                icon: "🕒",
+                cost: { coins: 12000, apples: 60, bears: 12 },
+                effect: { offlineTime: 7200000 }, // 2 часа в мс
+                owned: 0
+            }
+        ];
+
+        // Определяем задания
+        const tasksData = [
+            {
+                id: 1,
+                name: "Новичок тапера",
+                description: "Сделайте 100 тапов",
+                goal: 100,
+                progress: 0,
+                reward: { coins: 10, apples: 0, bears: 0 },
+                completed: false,
+                claimed: false,
+                daily: true
+            },
+            {
+                id: 2,
+                name: "Сбор урожая",
+                description: "Заработайте 10 яблок",
+                goal: 10,
+                progress: 0,
+                reward: { coins: 50, apples: 1, bears: 0 },
+                completed: false,
+                claimed: false,
+                daily: true
+            },
+            {
+                id: 3,
+                name: "Ветеран тапов",
+                description: "Сделайте 10,000 тапов",
+                goal: 10000,
+                progress: 0,
+                reward: { coins: 500, apples: 5, bears: 1 },
+                completed: false,
+                claimed: false,
+                daily: false
+            },
+            {
+                id: 4,
+                name: "Улучшатель",
+                description: "Купите 5 улучшений",
+                goal: 5,
+                progress: 0,
+                reward: { coins: 200, apples: 3, bears: 1 },
+                completed: false,
+                claimed: false,
+                daily: false
+            },
+            {
+                id: 5,
+                name: "Инвестор",
+                description: "Заработайте 1000 монет с акций",
+                goal: 1000,
+                progress: 0,
+                reward: { coins: 1000, apples: 10, bears: 2 },
+                completed: false,
+                claimed: false,
+                daily: false
+            },
+            {
+                id: 6,
+                name: "Фермер яблок",
+                description: "Соберите 50 яблок",
+                goal: 50,
+                progress: 0,
+                reward: { coins: 300, apples: 5, bears: 0 },
+                completed: false,
+                claimed: false,
+                daily: true
+            },
+            {
+                id: 7,
+                name: "Владелец мишек",
+                description: "Получите 5 мишек",
+                goal: 5,
+                progress: 0,
+                reward: { coins: 1000, apples: 20, bears: 3 },
+                completed: false,
+                claimed: false,
+                daily: false
+            },
+            {
+                id: 8,
+                name: "Тап-мастер",
+                description: "Сделайте 50,000 тапов",
+                goal: 50000,
+                progress: 0,
+                reward: { coins: 5000, apples: 30, bears: 5 },
+                completed: false,
+                claimed: false,
+                daily: false
+            },
+            {
+                id: 9,
+                name: "Улучшенный инвестор",
+                description: "Заработайте 10,000 монет с акций",
+                goal: 10000,
+                progress: 0,
+                reward: { coins: 5000, apples: 50, bears: 10 },
+                completed: false,
+                claimed: false,
+                daily: false
+            },
+            {
+                id: 10,
+                name: "Легенда тапов",
+                description: "Сделайте 100,000 тапов",
+                goal: 100000,
+                progress: 0,
+                reward: { coins: 10000, apples: 100, bears: 20 },
+                completed: false,
+                claimed: false,
+                daily: false
+            }
+        ];
+
+        // Единоразовые квесты
+        const questsData = [
+            {
+                id: 101,
+                name: "Первый мишка",
+                description: "Получите своего первого мишку",
+                goal: 1,
+                progress: 0,
+                reward: { coins: 500, apples: 10, bears: 1 },
+                completed: false,
+                claimed: false
+            },
+            {
+                id: 102,
+                name: "Начало пути",
+                description: "Достигните 1,000 монет",
+                goal: 1000,
+                progress: 0,
+                reward: { coins: 200, apples: 5, bears: 0 },
+                completed: false,
+                claimed: false
+            },
+            {
+                id: 103,
+                name: "Первое улучшение",
+                description: "Купите любое улучшение",
+                goal: 1,
+                progress: 0,
+                reward: { coins: 100, apples: 2, bears: 0 },
+                completed: false,
+                claimed: false
+            },
+            {
+                id: 104,
+                name: "Яблочный сбор",
+                description: "Соберите 100 яблок",
+                goal: 100,
+                progress: 0,
+                reward: { coins: 800, apples: 20, bears: 2 },
+                completed: false,
+                claimed: false
+            },
+            {
+                id: 105,
+                name: "Миллионер",
+                description: "Достигните 1,000,000 монет",
+                goal: 1000000,
+                progress: 0,
+                reward: { coins: 50000, apples: 200, bears: 50 },
+                completed: false,
+                claimed: false
+            }
+        ];
+
+        // Товары для мишки
+        const bearShopItems = [
+            {
+                id: 1,
+                name: "Еда",
+                description: "Вкусная еда для мишки",
+                icon: "🍎",
+                cost: { coins: 0, apples: 1, bears: 0 },
+                effect: { hunger: 20, happiness: 5 }
+            },
+            {
+                id: 2,
+                name: "Игрушка",
+                description: "Новая игрушка для развлечений",
+                icon: "🎲",
+                cost: { coins: 10, apples: 0, bears: 0 },
+                effect: { happiness: 15, energy: -5 }
+            },
+            {
+                id: 3,
+                name: "Лекарство",
+                description: "Лечение для мишки",
+                icon: "💊",
+                cost: { coins: 20, apples: 0, bears: 0 },
+                effect: { health: 25, happiness: -5 }
+            },
+            {
+                id: 4,
+                name: "Кровать",
+                description: "Удобная кровать для отдыха",
+                icon: "🛏️",
+                cost: { coins: 50, apples: 0, bears: 0 },
+                effect: { energy: 30, happiness: 10 }
+            },
+            {
+                id: 5,
+                name: "Одежда",
+                description: "Стильная одежда для мишки",
+                icon: "👕",
+                cost: { coins: 30, apples: 2, bears: 0 },
+                effect: { happiness: 20, health: 5 }
+            },
+            {
+                id: 6,
+                name: "Витамины",
+                description: "Полезные витамины для здоровья",
+                icon: "💊",
+                cost: { coins: 25, apples: 1, bears: 0 },
+                effect: { health: 15, energy: 10 }
+            }
+        ];
+
+        // Инициализация приложения
+        document.addEventListener('DOMContentLoaded', function() {
+            // Загрузка сохранённых данных
+            loadGameState();
+            
+            // Проверяем и зачисляем оффлайн-доход
+            calculateOfflineIncome();
+            
+            // Проверяем ежедневный сброс заданий
+            checkDailyReset();
+            
+            // Проверяем состояние мишки
+            checkBearStatus();
+            
+            // Показать заставку, если первый вход
+            if (gameState.firstTime) {
+                showOnboarding();
+                gameState.firstTime = false;
+                saveGameState();
+            } else {
+                document.getElementById('onboarding').classList.add('hidden');
+            }
+            
+            // Установка обработчиков событий
+            setupEventListeners();
+            
+            // Инициализация интерфейс
+            renderGameState();
+            renderUpgrades();
+            renderTasks();
+            renderQuests();
+            renderBearShop();
+            updateBearDisplay();
+            renderReferralInfo();
+            updateOfflineInfo();
+            
+            // Загрузка данных из бота
+            loadBotData();
+            
+            // Запуск игрового цикла
+            setInterval(gameLoop, 1000);
+            setInterval(bearLoop, 2000); // Отдельный цикл для мишки
+            setInterval(updateStockData, 30000); // Обновление данных акций каждые 30 секунд
+            setInterval(checkDailyReset, 60000); // Проверка сброса заданий каждую минуту
+        });
+        
+        // Показать заставку
+        function showOnboarding() {
+            const onboarding = document.getElementById('onboarding');
+            const slides = document.querySelectorAll('.onboarding-slide');
+            const dots = document.querySelectorAll('.dot');
+            const prevBtn = document.getElementById('onboarding-prev');
+            const nextBtn = document.getElementById('onboarding-next');
+            
+            let currentSlide = 0;
+            
+            function showSlide(index) {
+                slides.forEach(slide => slide.classList.remove('active'));
+                dots.forEach(dot => dot.classList.remove('active'));
+                
+                slides[index].classList.add('active');
+                dots[index].classList.add('active');
+                
+                // Показать/скрыть кнопки
+                prevBtn.style.visibility = index === 0 ? 'hidden' : 'visible';
+                nextBtn.textContent = index === slides.length - 1 ? 'Начать' : 'Далее';
+            }
+            
+            nextBtn.addEventListener('click', () => {
+                if (currentSlide < slides.length - 1) {
+                    currentSlide++;
+                    showSlide(currentSlide);
+                } else {
+                    onboarding.classList.add('hidden');
+                }
+            });
+            
+            prevBtn.addEventListener('click', () => {
+                if (currentSlide > 0) {
+                    currentSlide--;
+                    showSlide(currentSlide);
+                }
+            });
+            
+            // Инициализация точек
+            dots.forEach((dot, index) => {
+                dot.addEventListener('click', () => {
+                    currentSlide = index;
+                    showSlide(currentSlide);
+                });
+            });
+            
+            showSlide(0);
+        }
+        
+        function setupEventListeners() {
+            // Обработчики вкладок
+            document.querySelectorAll('.tab').forEach(tab => {
+                tab.addEventListener('click', function() {
+                    document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    const tabName = this.getAttribute('data-tab');
+                    document.querySelectorAll('[id$="-view"]').forEach(view => {
+                        view.classList.add('hidden');
+                    });
+                    document.getElementById(`${tabName}-view`).classList.remove('hidden');
+                    
+                    // При переключении на вкладку акций или портфеля обновляем данные
+                    if (tabName === 'stocks') {
+                        loadStocksData();
+                    } else if (tabName === 'portfolio') {
+                        loadPortfolioData();
+                    } else if (tabName === 'bear') {
+                        // Проверяем, есть ли имя у мишки
+                        if (gameState.bear.name === "Мой мишка") {
+                            showBearNameModal();
+                        }
+                    }
+                });
+            });
+            
+            // Обработчик тапа по бирже
+            const exchangeBuilding = document.getElementById('exchange-building');
+            exchangeBuilding.addEventListener('click', handleTap);
+            // Добавляем обработчик для тач-устройств
+            exchangeBuilding.addEventListener('touchstart', handleTap, { passive: true });
+            
+            // Кнопка обновления
+            document.getElementById('refresh-btn').addEventListener('click', function() {
+                // Обновляем все данные из бота
+                loadBotData();
+                
+                // Анимация кнопки
+                this.classList.add('pulse');
+                setTimeout(() => {
+                    this.classList.remove('pulse');
+                }, 300);
+            });
+            
+            // Обработчики нижней навигации
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', function() {
+                    const viewName = this.getAttribute('data-view');
+                    
+                    // Активируем соответствующую вкладку
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    this.classList.add('active');
+                    
+                    // Скрываем все view
+                    document.querySelectorAll('[id$="-view"]').forEach(view => {
+                        view.classList.add('hidden');
+                    });
+                    
+                    // Показываем нужное view
+                    if (viewName === 'tap') {
+                        document.getElementById('tap-view').classList.remove('hidden');
+                        // Активируем вкладку Тапалка
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        document.querySelector('.tab[data-tab="tap"]').classList.add('active');
+                    } else if (viewName === 'stocks') {
+                        document.getElementById('stocks-view').classList.remove('hidden');
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        document.querySelector('.tab[data-tab="stocks"]').classList.add('active');
+                        loadStocksData();
+                    } else if (viewName === 'portfolio') {
+                        document.getElementById('portfolio-view').classList.remove('hidden');
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        document.querySelector('.tab[data-tab="portfolio"]').classList.add('active');
+                        loadPortfolioData();
+                    } else if (viewName === 'bear') {
+                        document.getElementById('bear-view').classList.remove('hidden');
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        document.querySelector('.tab[data-tab="bear"]').classList.add('active');
+                        // Проверяем, есть ли имя у мишки
+                        if (gameState.bear.name === "Мой мишка") {
+                            showBearNameModal();
+                        }
+                    } else if (viewName === 'friends') {
+                        document.getElementById('friends-view').classList.remove('hidden');
+                        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                        document.querySelector('.tab[data-tab="friends"]').classList.add('active');
+                    }
+                });
+            });
+            
+            // Кнопка копирования реферальной ссылки
+            document.getElementById('copy-btn').addEventListener('click', copyReferralLink);
+            
+            // Обработчики модального окна имени мишки
+            document.getElementById('bear-name-save').addEventListener('click', saveBearName);
+            document.getElementById('bear-name-cancel').addEventListener('click', closeBearNameModal);
+            document.getElementById('modal-close').addEventListener('click', closeBearNameModal);
+            document.getElementById('bear-name-input').addEventListener('keypress', function(e) {
+                if (e.key === 'Enter') {
+                    saveBearName();
+                }
+            });
+            
+            // Закрытие модального окна при клике вне его области
+            document.getElementById('bear-name-modal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeBearNameModal();
+                }
+            });
+            
+            // Обработчик клика по имени мишки для изменения
+            document.getElementById('bear-name').addEventListener('click', function() {
+                showBearNameModal();
+            });
+        }
+        
+        // Показать модальное окно для имени мишки
+        function showBearNameModal() {
+            const modal = document.getElementById('bear-name-modal');
+            const input = document.getElementById('bear-name-input');
+            input.value = gameState.bear.name;
+            modal.classList.remove('hidden');
+            input.focus();
+        }
+        
+        // Закрыть модальное окно
+        function closeBearNameModal() {
+            document.getElementById('bear-name-modal').classList.add('hidden');
+        }
+        
+        // Сохранить имя мишки
+        function saveBearName() {
+            const input = document.getElementById('bear-name-input');
+            const name = input.value.trim();
+            
+            if (name.length > 0) {
+                gameState.bear.name = name;
+                document.getElementById('bear-name').textContent = name;
+                saveGameState();
+                closeBearNameModal();
+                showNotification('Имя мишки изменено!', '✅');
+            }
+        }
+        
+        // Показать уведомление
+        function showNotification(message, icon = 'ℹ️') {
+            // Создаем элемент уведомления
+            const notification = document.createElement('div');
+            notification.className = 'notification slide-up';
+            notification.innerHTML = `<span class="notification-icon">${icon}</span> ${message}`;
+            
+            // Добавляем на страницу
+            document.body.appendChild(notification);
+            
+            // Удаляем через 3 секунды
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Загрузка данных из бота
+        function loadBotData() {
+            // В реальном приложении здесь будет запрос к боту через Telegram WebApp
+            if (tg) {
+                tg.sendData(JSON.stringify({
+                    type: "get_stocks_data"
+                }));
+            }
+            
+            // Имитация получения данных от бота
+            setTimeout(() => {
+                // Mock-данные для акций
+                const mockStocks = [
+                    {
+                        id: 1,
+                        symbol: "YNDX",
+                        name: "Yandex",
+                        price: 4250.50,
+                        change: 125.30,
+                        changePercent: 3.04,
+                        history: [4100, 4150, 4200, 4220, 4250.50]
+                    },
+                    {
+                        id: 2,
+                        symbol: "GAZP",
+                        name: "Газпром",
+                        price: 198.75,
+                        change: -2.35,
+                        changePercent: -1.17,
+                        history: [200, 202, 199, 201, 198.75]
+                    },
+                    {
+                        id: 3,
+                        symbol: "SBER",
+                        name: "Сбербанк",
+                        price: 275.40,
+                        change: 5.20,
+                        changePercent: 1.92,
+                        history: [270, 272, 273, 274, 275.40]
+                    },
+                    {
+                        id: 4,
+                        symbol: "AAPL",
+                        name: "Apple Inc.",
+                        price: 175.25,
+                        change: 2.15,
+                        changePercent: 1.24,
+                        history: [173, 173.5, 174, 174.5, 175.25]
+                    },
+                    {
+                        id: 5,
+                        symbol: "TSLA",
+                        name: "Tesla Inc.",
+                        price: 245.60,
+                        change: -12.40,
+                        changePercent: -4.81,
+                        history: [258, 255, 250, 248, 245.60]
+                    }
+                ];
+                
+                // Mock-данные для портфеля пользователя
+                const mockUserStocks = [
+                    {
+                        id: 1,
+                        symbol: "YNDX",
+                        name: "Yandex",
+                        quantity: 5,
+                        avgPrice: 4000,
+                        currentPrice: 4250.50,
+                        value: 21252.50,
+                        change: 1252.50,
+                        changePercent: 6.26
+                    },
+                    {
+                        id: 3,
+                        symbol: "SBER",
+                        name: "Сбербанк",
+                        quantity: 10,
+                        avgPrice: 270,
+                        currentPrice: 275.40,
+                        value: 2754,
+                        change: 54,
+                        changePercent: 2.0
+                    }
+                ];
+                
+                const mockPortfolioValue = 24006.50;
+                const mockPortfolioChange = 1306.50;
+                const mockPortfolioChangePercent = 5.76;
+                
+                // Обновляем состояние
+                gameState.stocks = mockStocks;
+                gameState.userStocks = mockUserStocks;
+                gameState.portfolioValue = mockPortfolioValue;
+                gameState.portfolioChange = mockPortfolioChange;
+                
+                // Обновляем интерфейс
+                renderStocks();
+                renderPortfolio();
+                
+            }, 1000); // Имитация задержки сети
+        }
+        
+        // Обработка данных от бота
+        if (tg) {
+            tg.onEvent('viewportChanged', function(e) {
+                // Обработка изменения размера окна
+            });
+            
+            // Обработка данных, полученных от бота
+            Telegram.WebApp.onEvent('reloadData', function(data) {
+                const parsedData = JSON.parse(data);
+                
+                if (parsedData.type === 'stocks_data') {
+                    gameState.stocks = parsedData.stocks;
+                    gameState.userStocks = parsedData.userStocks;
+                    gameState.portfolioValue = parsedData.portfolioValue;
+                    gameState.portfolioChange = parsedData.portfolioChange;
+                    
+                    renderStocks();
+                    renderPortfolio();
+                }
+            });
+        }
+        
+        // Загрузка данных об акциях
+        function loadStocksData() {
+            const container = document.getElementById('stocks-container');
+            container.innerHTML = '<div class="loader"><div class="loader-spinner"></div></div>';
+            
+            // Запрос данных у бота
+            if (tg) {
+                tg.sendData(JSON.stringify({
+                    type: "get_stocks_data"
+                }));
+            }
+        }
+        
+        // Загрузка данных о портфеле
+        function loadPortfolioData() {
+            const container = document.getElementById('user-stocks-container');
+            container.innerHTML = '<div class="loader"><div class="loader-spinner"></div></div>';
+            
+            // Запрос данных у бота
+            if (tg) {
+                tg.sendData(JSON.stringify({
+                    type: "get_portfolio_data"
+                }));
+            }
+        }
+        
+        // Обновление данных акций
+        function updateStockData() {
+            // Запрос обновленных данных у бота
+            if (tg) {
+                tg.sendData(JSON.stringify({
+                    type: "update_stocks_data"
+                }));
+            }
+        }
+        
+        // Рендер списка акций
+        function renderStocks() {
+            const container = document.getElementById('stocks-container');
+            
+            if (gameState.stocks.length === 0) {
+                container.innerHTML = '<div class="stat-card">Нет данных об акциях</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            gameState.stocks.forEach(stock => {
+                const stockElement = document.createElement('div');
+                stockElement.className = 'stock-card';
+                stockElement.innerHTML = `
+                    <div class="stock-header">
+                        <div class="stock-name">${stock.symbol} - ${stock.name}</div>
+                        <div class="stock-price">${stock.price.toFixed(2)} ₽</div>
+                    </div>
+                    <div class="stock-change ${stock.change >= 0 ? 'positive-change' : 'negative-change'}">
+                        ${stock.change >= 0 ? '↗' : '↘'} ${Math.abs(stock.change).toFixed(2)} ₽ (${Math.abs(stock.changePercent).toFixed(2)}%)
+                    </div>
+                    <div class="stock-chart">
+                        <canvas id="chart-${stock.id}" height="50"></canvas>
+                    </div>
+                `;
+                
+                container.appendChild(stockElement);
+                
+                // Создаем график для акции
+                setTimeout(() => {
+                    const canvas = document.getElementById(`chart-${stock.id}`);
+                    if (canvas) {
+                        const ctx = canvas.getContext('2d');
+                        new Chart(ctx, {
+                            type: 'line',
+                            data: {
+                                labels: ['', '', '', '', ''],
+                                datasets: [{
+                                    label: stock.symbol,
+                                    data: stock.history,
+                                    borderColor: stock.change >= 0 ? 'rgb(0, 211, 149)' : 'rgb(255, 77, 124)',
+                                    tension: 0.1,
+                                    fill: false,
+                                    pointRadius: 0,
+                                    borderWidth: 2
+                                }]
+                            },
+                            options: {
+                                responsive: true,
+                                maintainAspectRatio: false,
+                                plugins: {
+                                    legend: {
+                                        display: false
+                                    },
+                                    tooltip: {
+                                        enabled: false
+                                    }
+                                },
+                                scales: {
+                                    x: {
+                                        display: false
+                                    },
+                                    y: {
+                                        display: false
+                                    }
+                                }
+                            }
+                        });
+                    }
+                }, 100);
+            });
+        }
+        
+        // Рендер портфеля
+        function renderPortfolio() {
+            const totalElement = document.getElementById('portfolio-total');
+            const changeElement = document.getElementById('portfolio-change');
+            const container = document.getElementById('user-stocks-container');
+            
+            // Обновляем общую статистику
+            totalElement.textContent = `${gameState.portfolioValue.toFixed(2)} ₽`;
+            
+            const changePercent = (gameState.portfolioChange / (gameState.portfolioValue - gameState.portfolioChange)) * 100;
+            changeElement.textContent = `${gameState.portfolioChange >= 0 ? '+' : ''}${changePercent.toFixed(2)}%`;
+            changeElement.className = `portfolio-value ${gameState.portfolioChange >= 0 ? 'positive-change' : 'negative-change'}`;
+            
+            // Рендерим акции пользователя
+            if (gameState.userStocks.length === 0) {
+                container.innerHTML = '<div class="stat-card">У вас пока нет акций</div>';
+                return;
+            }
+            
+            container.innerHTML = '';
+            
+            gameState.userStocks.forEach(stock => {
+                const stockElement = document.createElement('div');
+                stockElement.className = 'user-stock-card';
+                stockElement.innerHTML = `
+                    <div class="user-stock-header">
+                        <div class="stock-name">${stock.symbol} - ${stock.name}</div>
+                        <div class="stock-price">${stock.currentPrice.toFixed(2)} ₽</div>
+                    </div>
+                    <div class="stock-change ${stock.change >= 0 ? 'positive-change' : 'negative-change'}">
+                        ${stock.change >= 0 ? '↗' : '↘'} ${Math.abs(stock.change).toFixed(2)} ₽ (${Math.abs(stock.changePercent).toFixed(2)}%)
+                    </div>
+                    <div class="user-stock-info">
+                        <div class="user-stock-quantity">${stock.quantity} акций</div>
+                        <div class="user-stock-value">${stock.value.toFixed(2)} ₽</div>
+                    </div>
+                `;
+                
+                container.appendChild(stockElement);
+            });
+        }
+        
+        function handleTap(event) {
+            // Увеличиваем счётчик тапов
+            gameState.totalTaps++;
+            
+            const tapValue = calculateTapValue();
+            gameState.coins += tapValue;
+            
+            // Создаем летающий текст с количеством монет
+            createTapText(event, `+${tapValue}`, 'coin');
+            
+            // Проверяем, нужно ли выдать яблоко (каждые 1000 тапов)
+            if (gameState.totalTaps % 1000 === 0) {
+                gameState.apples++;
+                createTapText(event, '🍎 +1', 'apple');
+            }
+            
+            // Случайный шанс получить мишку (0.1%)
+            if (Math.random() < 0.001) {
+                gameState.bears++;
+                createTapText(event, '🧸 +1', 'bear');
+                showNotification('Поздравляем! Вы получили мишку!', '🎉');
+            }
+            
+            // Обновляем прогресс заданий
+            updateTaskProgress('tap', 1);
+            
+            // Сохраняем состояние и обновляем интерфейс
+            saveGameState();
+            renderGameState();
+        }
+        
+        function calculateTapValue() {
+            let baseValue = 1;
+            
+            // Учитываем улучшения, увеличивающие ценность тапа
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.tapValue) {
+                    baseValue += upgrade.effect.tapValue * upgrade.owned;
+                }
+            });
+            
+            // Учитываем глобальный множитель
+            let globalMultiplier = 1;
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.globalMultiplier) {
+                    globalMultiplier += upgrade.effect.globalMultiplier * upgrade.owned;
+                }
+            });
+            
+            return Math.round(baseValue * globalMultiplier);
+        }
+        
+        function calculatePassiveIncome() {
+            let income = 0;
+            
+            // Учитываем улучшения, добавляющие пассивный доход
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.passiveIncome) {
+                    income += upgrade.effect.passiveIncome * upgrade.owned;
+                }
+            });
+            
+            // Учитываем авто-кликеры
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.autoClicker) {
+                    income += upgrade.effect.autoClicker * upgrade.owned * calculateTapValue();
+                }
+            });
+            
+            // Учитываем глобальный множитель
+            let globalMultiplier = 1;
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.globalMultiplier) {
+                    globalMultiplier += upgrade.effect.globalMultiplier * upgrade.owned;
+                }
+            });
+            
+            gameState.tapsPerSecond = income * globalMultiplier;
+            return income * globalMultiplier;
+        }
+        
+        function calculateOfflineIncome() {
+            const now = Date.now();
+            const timePassed = now - gameState.lastLogout;
+            const maxTime = gameState.offlineMaxTime;
+            
+            // Если прошло больше максимального времени, используем максимальное
+            const effectiveTime = Math.min(timePassed, maxTime);
+            
+            // Рассчитываем доход в час
+            const hourlyIncome = calculatePassiveIncome() * 3600;
+            
+            // Рассчитываем множитель оффлайн-дохода
+            let offlineMultiplier = 1;
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.offlineIncome) {
+                    offlineMultiplier += upgrade.effect.offlineIncome * upgrade.owned;
+                }
+            });
+            
+            // Рассчитываем общий оффлайн-доход
+            const offlineIncome = hourlyIncome * (effectiveTime / 3600000) * offlineMultiplier;
+            
+            // Добавляем доход к монетам
+            if (offlineIncome > 0) {
+                gameState.coins += offlineIncome;
+                gameState.offlineIncome = offlineIncome;
+                
+                // Показываем уведомление
+                showNotification(`За время отсутствия вы получили ${Math.round(offlineIncome)} монет!`, '💰');
+            }
+            
+            // Обновляем время выхода
+            gameState.lastLogout = now;
+        }
+        
+        function updateOfflineInfo() {
+            // Рассчитываем доход в час
+            const hourlyIncome = calculatePassiveIncome() * 3600;
+            
+            // Рассчитываем множитель оффлайн-дохода
+            let offlineMultiplier = 1;
+            upgradesData.forEach(upgrade => {
+                if (upgrade.owned > 0 && upgrade.effect.offlineIncome) {
+                    offlineMultiplier += upgrade.effect.offlineIncome * upgrade.owned;
+                }
+            });
+            
+            const maxTimeHours = gameState.offlineMaxTime / 3600000;
+            
+            // Обновляем информацию в интерфейсе
+            document.getElementById('offline-hourly').textContent = Math.round(hourlyIncome * offlineMultiplier);
+            document.getElementById('offline-max-time').textContent = maxTimeHours;
+            
+            // Рассчитываем прогресс оффлайн-дохода
+            const now = Date.now();
+            const timePassed = now - gameState.lastLogout;
+            const progress = Math.min(100, (timePassed / gameState.offlineMaxTime) * 100);
+            
+            document.getElementById('offline-progress-bar').style.width = `${progress}%`;
+            document.getElementById('offline-available').textContent = Math.round(hourlyIncome * offlineMultiplier * (progress / 100) * (maxTimeHours / 100));
+        }
+        
+        function createTapText(event, text, type = 'coin') {
+            const tapArea = document.querySelector('.tap-area');
+            const tapText = document.createElement('div');
+            tapText.className = `tap-text ${type}-text`;
+            tapText.textContent = text;
+            
+            // Позиционируем текст рядом с местом тапа
+            const rect = tapArea.getBoundingClientRect();
+            let x, y;
+            
+            if (event.type.includes('touch')) {
+                x = event.touches[0].clientX - rect.left;
+                y = event.touches[0].clientY - rect.top;
+            } else {
+                x = event.clientX - rect.left;
+                y = event.clientY - rect.top;
+            }
+            
+            tapText.style.left = `${x}px`;
+            tapText.style.top = `${y}px`;
+            
+            tapArea.appendChild(tapText);
+            
+            // Удаляем текст после завершения анимации
+            setTimeout(() => {
+                tapText.remove();
+            }, 1000);
+        }
+        
+        function gameLoop() {
+            // Добавляем пассивный доход
+            const passiveIncome = calculatePassiveIncome();
+            gameState.coins += passiveIncome;
+            
+            // Проверяем реферальные награды
+            checkReferralRewards();
+            
+            // Обновляем информацию об оффлайн-доходе
+            updateOfflineInfo();
+            
+            // Сохраняем состояние каждые 30 секунд
+            if (Date.now() - gameState.lastSave > 30000) {
+                saveGameState();
+                gameState.lastSave = Date.now();
+            }
+            
+            // Обновляем интерфейс
+            renderGameState();
+        }
+        
+        function bearLoop() {
+            // Если мишка не жив, пропускаем обновление
+            if (!gameState.bear.isAlive) return;
+            
+            // Уменьшаем показатели мишки со временем
+            const now = Date.now();
+            const timePassed = (now - gameState.bear.lastUpdate) / 1000; // в секундах
+            
+            // Уменьшаем показатели (примерно на 1% каждые 2 минуты)
+            gameState.bear.hunger = Math.max(0, gameState.bear.hunger - 0.008 * timePassed);
+            gameState.bear.happiness = Math.max(0, gameState.bear.happiness - 0.005 * timePassed);
+            gameState.bear.energy = Math.max(0, gameState.bear.energy - 0.006 * timePassed);
+            
+            // Здоровье зависит от других показателей
+            if (gameState.bear.hunger < 30 || gameState.bear.happiness < 20) {
+                gameState.bear.health = Math.max(0, gameState.bear.health - 0.01 * timePassed);
+            } else if (gameState.bear.health < 100) {
+                gameState.bear.health = Math.min(100, gameState.bear.health + 0.005 * timePassed);
+            }
+            
+            // Обновляем время последнего изменения
+            gameState.bear.lastUpdate = now;
+            
+            // Обновляем отображение мишки
+            updateBearDisplay();
+        }
+        
+        function checkBearStatus() {
+            const now = Date.now();
+            const hoursSinceFed = (now - gameState.bear.lastFed) / (1000 * 60 * 60);
+            const hoursSinceHappy = (now - gameState.bear.lastHappy) / (1000 * 60 * 60);
+            
+            // Если мишку не кормили 24 часа, он умирае
+            if (hoursSinceFed >= 24 && gameState.bear.isAlive) {
+                gameState.bear.isAlive = false;
+                gameState.bear.health = 0;
+                showNotification('Ваш мишка погиб от голода!', '😢');
+                resetBear();
+            }
+            
+            // Если мишка не был счастлив 24 часа, он убегает
+            if (hoursSinceHappy >= 24 && gameState.bear.isAlive) {
+                gameState.bear.isAlive = false;
+                gameState.bear.happiness = 0;
+                showNotification('Ваш мишка убежал из-за недостатка внимания!', '😢');
+                resetBear();
+            }
+        }
+        
+        function resetBear() {
+            gameState.bear = {
+                name: "Мой мишка",
+                age: 0,
+                hunger: 100,
+                happiness: 100,
+                health: 100,
+                energy: 100,
+                appearance: "baby",
+                lastUpdate: Date.now(),
+                lastFed: Date.now(),
+                lastHappy: Date.now(),
+                isAlive: true
+            };
+            
+            saveGameState();
+            updateBearDisplay();
+        }
+        
+        function updateBearDisplay() {
+            // Если мишка не жив, показываем грустную анимацию
+            if (!gameState.bear.isAlive) {
+                document.getElementById('bear-display').textContent = "💀";
+                document.getElementById('bear-display').classList.add('bear-sad');
+                return;
+            }
+            
+            // Убираем грустную анимацию, если мишка жив
+            document.getElementById('bear-display').classList.remove('bear-sad');
+            
+            // Обновляем внешний вид мишки в зависимости от возраста
+            let bearEmoji = "🧸";
+            let appearance = "baby";
+            
+            if (gameState.bear.age >= 0 && gameState.bear.age < 3) {
+                bearEmoji = "👶";
+                appearance = "baby";
+            } else if (gameState.bear.age >= 3 && gameState.bear.age < 6) {
+                bearEmoji = "🧒";
+                appearance = "toddler";
+            } else if (gameState.bear.age >= 6 && gameState.bear.age < 12) {
+                bearEmoji = "👦";
+                appearance = "child";
+            } else if (gameState.bear.age >= 12 && gameState.bear.age < 18) {
+                bearEmoji = "👨";
+                appearance = "teen";
+            } else if (gameState.bear.age >= 18) {
+                bearEmoji = "🧔";
+                appearance = "adult";
+            }
+            
+            // Если мишка голоден или несчастлив, показываем грустную версию
+            if (gameState.bear.hunger < 30) {
+                bearEmoji = "😢";
+            }
+            if (gameState.bear.happiness < 30) {
+                bearEmoji = "😞";
+            }
+            if (gameState.bear.health < 30) {
+                bearEmoji = "🤕";
+            }
+            
+            // Обновляем emoji мишки
+            document.getElementById('bear-display').textContent = bearEmoji;
+            
+            // Обновляем статистику
+            document.getElementById('bear-name').textContent = gameState.bear.name;
+            document.getElementById('bear-age').textContent = `Возраст: ${gameState.bear.age} лет`;
+            document.getElementById('bear-hunger').textContent = `${Math.round(gameState.bear.hunger)}%`;
+            document.getElementById('bear-happiness').textContent = `${Math.round(gameState.bear.happiness)}%`;
+            document.getElementById('bear-health').textContent = `${Math.round(gameState.bear.health)}%`;
+            document.getElementById('bear-energy').textContent = `${Math.round(gameState.bear.energy)}%`;
+            
+            // Сохраняем текущий внешний вид
+            gameState.bear.appearance = appearance;
+        }
+        
+        function buyUpgrade(upgradeId) {
+            const upgrade = upgradesData.find(u => u.id === upgradeId);
+            
+            if (!upgrade) return;
+            
+            // Проверяем, хватает ли ресурсов
+            if (gameState.coins >= upgrade.cost.coins && 
+                gameState.apples >= upgrade.cost.apples && 
+                gameState.bears >= upgrade.cost.bears) {
+                
+                // Вычитаем стоимость
+                gameState.coins -= upgrade.cost.coins;
+                gameState.apples -= upgrade.cost.apples;
+                gameState.bears -= upgrade.cost.bears;
+                
+                // Увеличиваем счётчик улучшений
+                upgrade.owned++;
+                
+                // Применяем эффекты улучшения
+                if (upgrade.effect.offlineTime) {
+                    gameState.offlineMaxTime += upgrade.effect.offlineTime;
+                }
+                
+                // Увеличиваем стоимость улучшения (для следующей покупки)
+                upgrade.cost.coins = Math.round(upgrade.cost.coins * 1.5);
+                if (upgrade.cost.apples > 0) {
+                    upgrade.cost.apples = Math.round(upgrade.cost.apples * 1.2);
+                }
+                if (upgrade.cost.bears > 0) {
+                    upgrade.cost.bears = Math.round(upgrade.cost.bears * 1.1);
+                }
+                
+                // Обновляем прогресс заданий
+                updateTaskProgress('upgrade', 1);
+                
+                // Сохраняем и обновляем интерфейс
+                saveGameState();
+                renderGameState();
+                renderUpgrades();
+                
+                // Воспроизводим анимацию успешной покупки
+                const upgradeElement = document.getElementById(`upgrade-${upgradeId}`);
+                if (upgradeElement) {
+                    upgradeElement.classList.add('pulse');
+                    setTimeout(() => {
+                        upgradeElement.classList.remove('pulse');
+                    }, 300);
+                }
+                
+                // Показываем уведомление
+                showNotification(`Улучшение "${upgrade.name}" куплено!`, '✅');
+            }
+        }
+        
+        function buyBearItem(itemId) {
+            const item = bearShopItems.find(i => i.id === itemId);
+            
+            if (!item) return;
+            
+            // Проверяем, хватает ли ресурсов
+            if (gameState.coins >= item.cost.coins && 
+                gameState.apples >= item.cost.apples && 
+                gameState.bears >= item.cost.bears) {
+                
+                // Вычитаем стоимость
+                gameState.coins -= item.cost.coins;
+                gameState.apples -= item.cost.apples;
+                gameState.bears -= item.cost.bears;
+                
+                // Применяем эффект предмета
+                if (item.effect.hunger) {
+                    gameState.bear.hunger = Math.min(100, gameState.bear.hunger + item.effect.hunger);
+                    gameState.bear.lastFed = Date.now();
+                }
+                if (item.effect.happiness) {
+                    gameState.bear.happiness = Math.min(100, gameState.bear.happiness + item.effect.happiness);
+                    gameState.bear.lastHappy = Date.now();
+                }
+                if (item.effect.health) gameState.bear.health = Math.min(100, gameState.bear.health + item.effect.health);
+                if (item.effect.energy) gameState.bear.energy = Math.min(100, gameState.bear.energy + item.effect.energy);
+                
+                // Анимация для мишки
+                const bearDisplay = document.getElementById('bear-display');
+                if (bearDisplay) {
+                    if (item.effect.hunger) {
+                        bearDisplay.classList.add('bear-eating');
+                        setTimeout(() => bearDisplay.classList.remove('bear-eating'), 500);
+                    } else {
+                        bearDisplay.classList.add('bear-happy');
+                        setTimeout(() => bearDisplay.classList.remove('bear-happy'), 1000);
+                    }
+                }
+                
+                // Сохраняем и обновляем интерфейс
+                saveGameState();
+                renderGameState();
+                updateBearDisplay();
+                
+                // Показываем уведомление
+                showNotification(`Вы купили "${item.name}" для мишки!`, '✅');
+            }
+        }
+        
+        function claimTaskReward(taskId) {
+            const task = tasksData.find(t => t.id === taskId);
+            
+            if (!task || !task.completed || task.claimed) return;
+            
+            // Выдаём награду
+            gameState.coins += task.reward.coins;
+            gameState.apples += task.reward.apples;
+            gameState.bears += task.reward.bears;
+            
+            // Отмечаем задание как выполненное
+            task.claimed = true;
+            
+            // Сохраняем и обновляем интерфейс
+            saveGameState();
+            renderGameState();
+            renderTasks();
+            
+            // Показываем уведомление
+            showNotification(`Награда за задание "${task.name}" получена!`, '🎉');
+        }
+        
+        function claimQuestReward(questId) {
+            const quest = questsData.find(q => q.id === questId);
+            
+            if (!quest || !quest.completed || quest.claimed) return;
+            
+            // Выдаём награду
+            gameState.coins += quest.reward.coins;
+            gameState.apples += quest.reward.apples;
+            gameState.bears += quest.reward.bears;
+            
+            // Отмечаем квест как выполненный
+            quest.claimed = true;
+            
+            // Сохраняем и обновляем интерфейс
+            saveGameState();
+            renderGameState();
+            renderQuests();
+            
+            // Показываем уведомление
+            showNotification(`Награда за квест "${quest.name}" получена!`, '🎉');
+        }
+        
+        function updateTaskProgress(type, amount) {
+            // Обновляем ежедневные задания
+            tasksData.forEach(task => {
+                if (task.claimed) return;
+                
+                if (type === 'tap' && task.name.includes('тап')) {
+                    task.progress += amount;
+                } else if (type === 'apple' && task.name.includes('яблок')) {
+                    task.progress += amount;
+                } else if (type === 'upgrade' && task.name.includes('улучш')) {
+                    task.progress += amount;
+                } else if (type === 'stock' && task.name.includes('акц')) {
+                    task.progress += amount;
+                } else if (type === 'bear' && task.name.includes('миш')) {
+                    task.progress += amount;
+                }
+                
+                // Проверяем, выполнено ли задание
+                if (task.progress >= task.goal) {
+                    task.completed = true;
+                }
+            });
+            
+            // Обновляем квесты
+            questsData.forEach(quest => {
+                if (quest.claimed) return;
+                
+                if (type === 'tap' && quest.name.includes('тап')) {
+                    quest.progress = Math.min(quest.goal, quest.progress + amount);
+                } else if (type === 'coin' && quest.name.includes('монет')) {
+                    quest.progress = Math.min(quest.goal, Math.max(quest.progress, gameState.coins));
+                } else if (type === 'apple' && quest.name.includes('яблок')) {
+                    quest.progress = Math.min(quest.goal, Math.max(quest.progress, gameState.apples));
+                } else if (type === 'bear' && quest.name.includes('миш')) {
+                    quest.progress = Math.min(quest.goal, Math.max(quest.progress, gameState.bears));
+                } else if (type === 'upgrade' && quest.name.includes('улучш')) {
+                    quest.progress += amount;
+                }
+                
+                // Проверяем, выполнено ли задание
+                if (quest.progress >= quest.goal) {
+                    quest.completed = true;
+                }
+            });
+        }
+        
+        function checkDailyReset() {
+            const now = new Date();
+            const currentUTCHours = now.getUTCHours();
+            const currentUTCMinutes = now.getUTCMinutes();
+            
+            // Если сейчас 6 утра по UTC и мы еще не сбрасывали задания сегодня
+            if (currentUTCHours === 6 && currentUTCMinutes === 0 && now.getTime() - gameState.lastReset > 60000) {
+                // Сбрасываем ежедневные задания
+                tasksData.forEach(task => {
+                    if (task.daily) {
+                        task.progress = 0;
+                        task.completed = false;
+                        task.claimed = false;
+                    }
+                });
+                
+                // Обновляем время последнего сброса
+                gameState.lastReset = now.getTime();
+                
+                // Сохраняем состояние
+                saveGameState();
+                
+                // Обновляем интерфейс
+                renderTasks();
+                
+                // Показываем уведомление
+                showNotification('Ежедневные задания обновлены!', '🔁');
+            }
+        }
+        
+        function renderGameState() {
+            // Обновляем отображение валют
+            document.getElementById('coins-count').textContent = Math.floor(gameState.coins);
+            document.getElementById('apples-count').textContent = gameState.apples;
+            document.getElementById('bears-count').textContent = gameState.bears;
+            
+            // Обновляем статистику
+            document.getElementById('total-taps').textContent = gameState.totalTaps;
+            document.getElementById('taps-per-second').textContent = gameState.tapsPerSecond.toFixed(1);
+            document.getElementById('exchange-level').textContent = gameState.exchangeLevel;
+            
+            // Обновляем прогресс заданий
+            updateTaskProgress('coin', 0);
+            updateTaskProgress('bear', 0);
+        }
+        
+        function renderUpgrades() {
+            const container = document.getElementById('upgrades-container');
+            container.innerHTML = '';
+            
+            upgradesData.forEach(upgrade => {
+                const canAfford = gameState.coins >= upgrade.cost.coins && 
+                                  gameState.apples >= upgrade.cost.apples && 
+                                  gameState.bears >= upgrade.cost.bears;
+                
+                const upgradeElement = document.createElement('div');
+                upgradeElement.className = `upgrade-card ${canAfford ? '' : 'unavailable'}`;
+                upgradeElement.id = `upgrade-${upgrade.id}`;
+                
+                upgradeElement.innerHTML = `
+                    <div class="upgrade-header">
+                        <div style="display: flex; align-items: center;">
+                            <div class="upgrade-icon">${upgrade.icon}</div>
+                            <div class="upgrade-title">${upgrade.name}</div>
+                        </div>
+                        <div class="upgrade-owned">${upgrade.owned}</div>
+                    </div>
+                    <div class="upgrade-description">${upgrade.description}</div>
+                    <div class="upgrade-cost">
+                        ${upgrade.cost.coins > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon coin">🪙</span>
+                                <span class="cost-amount">${upgrade.cost.coins}</span>
+                            </div>
+                        ` : ''}
+                        ${upgrade.cost.apples > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon apple">🍎</span>
+                                <span class="cost-amount">${upgrade.cost.apples}</span>
+                            </div>
+                        ` : ''}
+                        ${upgrade.cost.bears > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon bear">🧸</span>
+                                <span class="cost-amount">${upgrade.cost.bears}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                if (canAfford) {
+                    upgradeElement.addEventListener('click', () => buyUpgrade(upgrade.id));
+                }
+                
+                container.appendChild(upgradeElement);
+            });
+        }
+        
+        function renderTasks() {
+            const container = document.getElementById('tasks-container');
+            container.innerHTML = '';
+            
+            tasksData.forEach(task => {
+                if (!task.daily) return;
+                
+                const progressPercent = Math.min(100, (task.progress / task.goal) * 100);
+                const canClaim = task.completed && !task.claimed;
+                
+                const taskElement = document.createElement('div');
+                taskElement.className = 'task-card';
+                
+                taskElement.innerHTML = `
+                    <div class="task-name">${task.name}</div>
+                    <div class="task-description">${task.description}</div>
+                    <div class="task-progress">
+                        <div class="task-progress-bar" style="width: ${progressPercent}%"></div>
+                    </div>
+                    <div class="task-progress-text">${task.progress}/${task.goal}</div>
+                    <div class="task-reward">
+                        ${task.reward.coins > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon coin">🪙</span>
+                                <span class="cost-amount">${task.reward.coins}</span>
+                            </div>
+                        ` : ''}
+                        ${task.reward.apples > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon apple">🍎</span>
+                                <span class="cost-amount">${task.reward.apples}</span>
+                            </div>
+                        ` : ''}
+                        ${task.reward.bears > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon bear">🧸</span>
+                                <span class="cost-amount">${task.reward.bears}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <button class="task-claim-btn" ${canClaim ? '' : 'disabled'}>
+                        ${canClaim ? 'Забрать награду' : (task.claimed ? 'Награда получена' : 'Не выполнено')}
+                    </button>
+                `;
+                
+                if (canClaim) {
+                    const claimBtn = taskElement.querySelector('.task-claim-btn');
+                    claimBtn.addEventListener('click', () => claimTaskReward(task.id));
+                }
+                
+                container.appendChild(taskElement);
+            });
+        }
+        
+        function renderQuests() {
+            const container = document.getElementById('quests-container');
+            container.innerHTML = '';
+            
+            questsData.forEach(quest => {
+                const progressPercent = Math.min(100, (quest.progress / quest.goal) * 100);
+                const canClaim = quest.completed && !quest.claimed;
+                
+                const questElement = document.createElement('div');
+                questElement.className = 'task-card';
+                
+                questElement.innerHTML = `
+                    <div class="task-name">${quest.name}</div>
+                    <div class="task-description">${quest.description}</div>
+                    <div class="task-progress">
+                        <div class="task-progress-bar" style="width: ${progressPercent}%"></div>
+                    </div>
+                    <div class="task-progress-text">${quest.progress}/${quest.goal}</div>
+                    <div class="task-reward">
+                        ${quest.reward.coins > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon coin">🪙</span>
+                                <span class="cost-amount">${quest.reward.coins}</span>
+                            </div>
+                        ` : ''}
+                        ${quest.reward.apples > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon apple">🍎</span>
+                                <span class="cost-amount">${quest.reward.apples}</span>
+                            </div>
+                        ` : ''}
+                        ${quest.reward.bears > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon bear">🧸</span>
+                                <span class="cost-amount">${quest.reward.bears}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                    <button class="task-claim-btn" ${canClaim ? '' : 'disabled'}>
+                        ${canClaim ? 'Забрать награду' : (quest.claimed ? 'Награда получена' : 'Не выполнено')}
+                    </button>
+                `;
+                
+                if (canClaim) {
+                    const claimBtn = questElement.querySelector('.task-claim-btn');
+                    claimBtn.addEventListener('click', () => claimQuestReward(quest.id));
+                }
+                
+                container.appendChild(questElement);
+            });
+        }
+        
+        function renderBearShop() {
+            const container = document.getElementById('bear-shop');
+            container.innerHTML = '';
+            
+            bearShopItems.forEach(item => {
+                const canAfford = gameState.coins >= item.cost.coins && 
+                                  gameState.apples >= item.cost.apples && 
+                                  gameState.bears >= item.cost.bears;
+                
+                const itemElement = document.createElement('div');
+                itemElement.className = `shop-item ${canAfford ? '' : 'unavailable'}`;
+                itemElement.id = `bear-item-${item.id}`;
+                
+                itemElement.innerHTML = `
+                    <div class="shop-item-icon">${item.icon}</div>
+                    <div class="shop-item-name">${item.name}</div>
+                    <div class="shop-item-description">${item.description}</div>
+                    <div class="shop-item-cost">
+                        ${item.cost.coins > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon coin">🪙</span>
+                                <span class="cost-amount">${item.cost.coins}</span>
+                            </div>
+                        ` : ''}
+                        ${item.cost.apples > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon apple">🍎</span>
+                                <span class="cost-amount">${item.cost.apples}</span>
+                            </div>
+                        ` : ''}
+                        ${item.cost.bears > 0 ? `
+                            <div class="cost-item">
+                                <span class="currency-icon bear">🧸</span>
+                                <span class="cost-amount">${item.cost.bears}</span>
+                            </div>
+                        ` : ''}
+                    </div>
+                `;
+                
+                if (canAfford) {
+                    itemElement.addEventListener('click', () => buyBearItem(item.id));
+                }
+                
+                container.appendChild(itemElement);
+            });
+        }
+        
+        function renderReferralInfo() {
+            // Обновляем реферальную ссылку
+            const referralLink = `https://t.me/YourBotName?start=${gameState.referral.code}`;
+            document.getElementById('referral-link').textContent = referralLink;
+            
+            // Обновляем статистику
+            document.getElementById('invited-count').textContent = gameState.referral.invitedFriends.length;
+            document.getElementById('rewarded-count').textContent = gameState.referral.rewardedFriends;
+            
+            // Рендерим список друзей
+            renderFriendsList();
+        }
+        
+        function renderFriendsList() {
+            const container = document.getElementById('friends-list');
+            container.innerHTML = '';
+            
+            if (gameState.referral.invitedFriends.length === 0) {
+                container.innerHTML = '<div class="stat-card">У вас пока нет приглашенных друзей</div>';
+                return;
+            }
+            
+            gameState.referral.invitedFriends.forEach(friend => {
+                const progressPercent = Math.min(100, (friend.coins / 10000) * 100);
+                const friendElement = document.createElement('div');
+                friendElement.className = 'friend-card';
+                
+                friendElement.innerHTML = `
+                    <div class="friend-avatar">${friend.name.charAt(0)}</div>
+                    <div class="friend-info">
+                        <div class="friend-name">${friend.name}</div>
+                        <div class="friend-status">${friend.coins >= 10000 ? 'Награда получена' : `${friend.coins}/10000 монет`}</div>
+                        <div class="friend-progress">
+                            <div class="friend-progress-bar" style="width: ${progressPercent}%"></div>
+                        </div>
+                    </div>
+                `;
+                
+                container.appendChild(friendElement);
+            });
+        }
+        
+        function copyReferralLink() {
+            const referralLink = document.getElementById('referral-link').textContent;
+            navigator.clipboard.writeText(referralLink).then(() => {
+                const btn = document.getElementById('copy-btn');
+                btn.textContent = 'Скопировано!';
+                setTimeout(() => {
+                    btn.textContent = 'Копировать';
+                }, 2000);
+                
+                showNotification('Реферальная ссылка скопирована!', '✅');
+            });
+        }
+        
+        function checkReferralRewards() {
+            // В реальном приложении здесь был бы запрос к серверу
+            // для проверки прогресса приглашенных друзей
+            // Здесь мы просто имитируем эту проверку
+            
+            gameState.referral.invitedFriends.forEach(friend => {
+                if (friend.coins < 10000 && Math.random() < 0.01) {
+                    // Случайное увеличение монет у друга
+                    friend.coins += Math.floor(Math.random() * 100);
+                    
+                    // Если друг достиг 10000 монет - награждаем пригласителя
+                    if (friend.coins >= 10000 && !friend.rewarded) {
+                        friend.rewarded = true;
+                        gameState.referral.rewardedFriends++;
+                        gameState.bears++;
+                        
+                        // Показываем уведомление о награде
+                        if (document.getElementById('friends-view').classList.contains('hidden')) {
+                            // Можно добавить badge или уведомление на вкладке Друзья
+                        }
+                        
+                        // Сохраняем состояние
+                        saveGameState();
+                        
+                        // Показываем уведомление
+                        showNotification(`Друг ${friend.name} достиг 10,000 монет! Вы получили мишку!`, '🎉');
+                    }
+                }
+            });
+            
+            // Обновляем интерфейс
+            renderReferralInfo();
+        }
+        
+        function loadGameState() {
+            const savedState = localStorage.getItem('exchangeGameState');
+            if (savedState) {
+                const parsedState = JSON.parse(savedState);
+                
+                // Восстанавливаем основные данные
+                gameState.coins = parsedState.coins || 0;
+                gameState.apples = parsedState.apples || 0;
+                gameState.bears = parsedState.bears || 0;
+                gameState.totalTaps = parsedState.totalTaps || 0;
+                gameState.exchangeLevel = parsedState.exchangeLevel || 1;
+                gameState.tapsPerSecond = parsedState.tapsPerSecond || 0;
+                gameState.firstTime = parsedState.firstTime !== undefined ? parsedState.firstTime : true;
+                gameState.lastLogout = parsedState.lastLogout || Date.now();
+                gameState.offlineMaxTime = parsedState.offlineMaxTime || 2 * 60 * 60 * 1000;
+                gameState.lastReset = parsedState.lastReset || new Date().setUTCHours(6,0,0,0) - (new Date().getUTCHours() < 6 ? 86400000 : 0);
+                
+                // Восстанавливаем данные мишки
+                if (parsedState.bear) {
+                    gameState.bear = parsedState.bear;
+                    // Гарантируем, что у мишки есть флаг isAlive
+                    if (gameState.bear.isAlive === undefined) {
+                        gameState.bear.isAlive = true;
+                    }
+                }
+                
+                // Восстанавливаем реферальные данные
+                if (parsedState.referral) {
+                    gameState.referral = parsedState.referral;
+                }
+                
+                // Восстанавливаем улучшения
+                if (parsedState.upgrades) {
+                    parsedState.upgrades.forEach(savedUpgrade => {
+                        const upgrade = upgradesData.find(u => u.id === savedUpgrade.id);
+                        if (upgrade) {
+                            upgrade.owned = savedUpgrade.owned || 0;
+                            upgrade.cost = savedUpgrade.cost || upgrade.cost;
+                        }
+                    });
+                }
+                
+                // Восстанавливаем задания
+                if (parsedState.tasks) {
+                    parsedState.tasks.forEach(savedTask => {
+                        const task = tasksData.find(t => t.id === savedTask.id);
+                        if (task) {
+                            task.progress = savedTask.progress || 0;
+                            task.completed = savedTask.completed || false;
+                            task.claimed = savedTask.claimed || false;
+                        }
+                    });
+                }
+                
+                // Восстанавливаем квесты
+                if (parsedState.quests) {
+                    parsedState.quests.forEach(savedQuest => {
+                        const quest = questsData.find(q => q.id === savedQuest.id);
+                        if (quest) {
+                            quest.progress = savedQuest.progress || 0;
+                            quest.completed = savedQuest.completed || false;
+                            quest.claimed = savedQuest.claimed || false;
+                        }
+                    });
+                }
+            }
+        }
+        
+        function saveGameState() {
+            // Подготавливаем данные для сохранения
+            const stateToSave = {
+                coins: gameState.coins,
+                apples: gameState.apples,
+                bears: gameState.bears,
+                totalTaps: gameState.totalTaps,
+                exchangeLevel: gameState.exchangeLevel,
+                tapsPerSecond: gameState.tapsPerSecond,
+                firstTime: gameState.firstTime,
+                bear: gameState.bear,
+                referral: gameState.referral,
+                lastLogout: gameState.lastLogout,
+                offlineMaxTime: gameState.offlineMaxTime,
+                lastReset: gameState.lastReset,
+                upgrades: upgradesData.map(u => ({
+                    id: u.id,
+                    owned: u.owned,
+                    cost: u.cost
+                })),
+                tasks: tasksData.map(t => ({
+                    id: t.id,
+                    progress: t.progress,
+                    completed: t.completed,
+                    claimed: t.claimed,
+                    daily: t.daily
+                })),
+                quests: questsData.map(q => ({
+                    id: q.id,
+                    progress: q.progress,
+                    completed: q.completed,
+                    claimed: q.claimed
+                })),
+                lastSave: Date.now()
+            };
+            
+            // Сохраняем в localStorage
+            localStorage.setItem('exchangeGameState', JSON.stringify(stateToSave));
+        }
+    </script>
+</body>
+</html>
